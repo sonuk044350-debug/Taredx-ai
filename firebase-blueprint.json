@@ -1,0 +1,114 @@
+{
+  "entities": {
+    "AgentMemory": {
+      "title": "AgentMemory",
+      "description": "Permanent per-agent memory and preferences for an authenticated user",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "agentId": { "type": "string", "description": "Agent identifier (agent_1..agent_9 or master)" },
+        "agentNumber": { "type": "integer", "description": "Permanent seat number 1-9 or 0 for Master AI" },
+        "memorySummary": { "type": "string", "description": "Persistent memory context for this agent" },
+        "preferredLanguage": { "type": "string", "enum": ["AUTO", "EN", "HI", "HINGLISH"], "description": "Preferred conversation language" },
+        "lastSymbol": { "type": "string", "description": "Last analyzed symbol" },
+        "totalAnalyses": { "type": "integer", "description": "Count of completed analyses by this agent" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "agentId", "agentNumber", "memorySummary", "preferredLanguage", "totalAnalyses", "createdAt", "updatedAt"]
+    },
+    "AgentChatMessage": {
+      "title": "AgentChatMessage",
+      "description": "Private persistent chat message for a specific AI agent",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "agentId": { "type": "string", "description": "Agent identifier" },
+        "role": { "type": "string", "enum": ["user", "agent"], "description": "Message sender role" },
+        "content": { "type": "string", "description": "Message body text" },
+        "language": { "type": "string", "description": "Detected or selected language code" },
+        "symbol": { "type": "string", "description": "Optional market symbol context" },
+        "signalDecision": { "type": "string", "enum": ["BUY", "SELL", "WAIT", "NONE"], "description": "Optional trading signal decision" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" }
+      },
+      "required": ["userId", "agentId", "role", "content", "language", "createdAt"]
+    },
+    "TradingReport": {
+      "title": "TradingReport",
+      "description": "Saved trading analysis report and Master AI decision",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "symbol": { "type": "string", "description": "Instrument ticker symbol" },
+        "marketCategory": { "type": "string", "description": "Market category (Crypto, Forex, Indices, Commodities, Equities)" },
+        "timeframe": { "type": "string", "description": "Chart timeframe" },
+        "decision": { "type": "string", "enum": ["BUY", "SELL", "WAIT"], "description": "Master AI decision" },
+        "confidence": { "type": "integer", "description": "Probability/confidence percentage 0..100" },
+        "entryPrice": { "type": "number", "description": "Suggested entry price" },
+        "stopLoss": { "type": "number", "description": "Suggested stop loss" },
+        "takeProfit1": { "type": "number", "description": "Target 1" },
+        "takeProfit2": { "type": "number", "description": "Target 2" },
+        "riskReward": { "type": "string", "description": "Risk to reward ratio string" },
+        "masterSummary": { "type": "string", "description": "Master AI synthesis explanation" },
+        "agentFindingsSummary": { "type": "string", "description": "Consolidated summary of all 9 agents" },
+        "screenshotFileName": { "type": "string", "description": "Optional local screenshot filename" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" }
+      },
+      "required": ["userId", "symbol", "marketCategory", "timeframe", "decision", "confidence", "entryPrice", "stopLoss", "takeProfit1", "takeProfit2", "riskReward", "masterSummary", "agentFindingsSummary", "createdAt"]
+    },
+    "PriceAlert": {
+      "title": "PriceAlert",
+      "description": "User-configured live market price alert",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "symbol": { "type": "string", "description": "Instrument ticker symbol" },
+        "targetPrice": { "type": "number", "description": "Target trigger price" },
+        "condition": { "type": "string", "enum": ["ABOVE", "BELOW"], "description": "Trigger direction" },
+        "active": { "type": "boolean", "description": "Whether alert is currently armed" },
+        "triggered": { "type": "boolean", "description": "Whether alert has fired" },
+        "note": { "type": "string", "description": "Optional alert note" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "symbol", "targetPrice", "condition", "active", "triggered", "createdAt", "updatedAt"]
+    },
+    "AuthorizedRecording": {
+      "title": "AuthorizedRecording",
+      "description": "Metadata for user-authorized voice call or boardroom meeting recordings",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "title": { "type": "string", "description": "Recording label" },
+        "agentId": { "type": "string", "description": "Agent ID or all_9" },
+        "durationSec": { "type": "integer", "description": "Duration in seconds" },
+        "fileName": { "type": "string", "description": "Local encrypted/private file name" },
+        "authorized": { "type": "boolean", "description": "Explicit user authorization flag" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" }
+      },
+      "required": ["userId", "title", "agentId", "durationSec", "fileName", "authorized", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/agents/{agentId}": {
+      "schema": { "$ref": "#/entities/AgentMemory" },
+      "description": "Per-user permanent memory document for each of the 9 agents and Master AI"
+    },
+    "/users/{userId}/agents/{agentId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/AgentChatMessage" },
+      "description": "Private persistent chat history per agent"
+    },
+    "/users/{userId}/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/TradingReport" },
+      "description": "Saved multi-agent trading reports and Master AI decisions"
+    },
+    "/users/{userId}/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/PriceAlert" },
+      "description": "Live market price alerts per user"
+    },
+    "/users/{userId}/recordings/{recordingId}": {
+      "schema": { "$ref": "#/entities/AuthorizedRecording" },
+      "description": "Authorized audio meeting/call recording logs"
+    }
+  }
+}

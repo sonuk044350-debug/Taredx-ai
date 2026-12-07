@@ -1,0 +1,185 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidAgentId(agentId) {
+      return agentId is string && agentId in [
+        'master', 'agent_1', 'agent_2', 'agent_3', 'agent_4',
+        'agent_5', 'agent_6', 'agent_7', 'agent_8', 'agent_9'
+      ];
+    }
+
+    function isValidLanguage(lang) {
+      return lang is string && lang in ['AUTO', 'EN', 'HI', 'HINGLISH'];
+    }
+
+    function isValidDecision(dec) {
+      return dec is string && dec in ['BUY', 'SELL', 'WAIT'];
+    }
+
+    function isValidAgentMemory(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             isValidAgentId(data.agentId) &&
+             data.agentNumber is int && data.agentNumber >= 0 && data.agentNumber <= 9 &&
+             data.memorySummary is string && data.memorySummary.size() <= 4000 &&
+             isValidLanguage(data.preferredLanguage) &&
+             (!('lastSymbol' in data) || (data.lastSymbol is string && data.lastSymbol.size() <= 32)) &&
+             data.totalAnalyses is int && data.totalAnalyses >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAgentChatMessage(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             isValidAgentId(data.agentId) &&
+             data.role is string && data.role in ['user', 'agent'] &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 8000 &&
+             data.language is string && data.language.size() >= 1 && data.language.size() <= 20 &&
+             (!('symbol' in data) || (data.symbol is string && data.symbol.size() <= 32)) &&
+             (!('signalDecision' in data) || (data.signalDecision is string && data.signalDecision in ['BUY', 'SELL', 'WAIT', 'NONE'])) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidTradingReport(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 32 &&
+             data.marketCategory is string && data.marketCategory.size() >= 1 && data.marketCategory.size() <= 32 &&
+             data.timeframe is string && data.timeframe.size() >= 1 && data.timeframe.size() <= 16 &&
+             isValidDecision(data.decision) &&
+             data.confidence is int && data.confidence >= 0 && data.confidence <= 100 &&
+             data.entryPrice is number &&
+             data.stopLoss is number &&
+             data.takeProfit1 is number &&
+             data.takeProfit2 is number &&
+             data.riskReward is string && data.riskReward.size() >= 1 && data.riskReward.size() <= 32 &&
+             data.masterSummary is string && data.masterSummary.size() >= 1 && data.masterSummary.size() <= 8000 &&
+             data.agentFindingsSummary is string && data.agentFindingsSummary.size() >= 1 && data.agentFindingsSummary.size() <= 12000 &&
+             (!('screenshotFileName' in data) || (data.screenshotFileName is string && data.screenshotFileName.size() <= 256)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidPriceAlert(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 32 &&
+             data.targetPrice is number && data.targetPrice > 0 &&
+             data.condition is string && data.condition in ['ABOVE', 'BELOW'] &&
+             data.active is bool &&
+             data.triggered is bool &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 200)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAuthorizedRecording(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.agentId is string && data.agentId.size() >= 1 && data.agentId.size() <= 32 &&
+             data.durationSec is int && data.durationSec >= 0 &&
+             data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 256 &&
+             data.authorized is bool && data.authorized == true &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId}/agents/{agentId} {
+      allow get: if isOwner(userId) && isValidId(agentId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(agentId) &&
+                       incoming().agentId == agentId &&
+                       incoming().keys().hasAll(['userId', 'agentId', 'agentNumber', 'memorySummary', 'preferredLanguage', 'totalAnalyses', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'agentId', 'agentNumber', 'memorySummary', 'preferredLanguage', 'lastSymbol', 'totalAnalyses', 'createdAt', 'updatedAt']) &&
+                       isValidAgentMemory(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(agentId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().agentId == existing().agentId &&
+                       incoming().agentNumber == existing().agentNumber &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidAgentMemory(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['memorySummary', 'preferredLanguage', 'lastSymbol', 'totalAnalyses', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(agentId);
+
+      match /messages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(agentId) && isValidId(messageId);
+        allow list: if isOwner(userId) && isValidId(agentId);
+        allow create: if isOwner(userId) &&
+                         isValidId(agentId) &&
+                         isValidId(messageId) &&
+                         incoming().agentId == agentId &&
+                         incoming().keys().hasAll(['userId', 'agentId', 'role', 'content', 'language', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'agentId', 'role', 'content', 'language', 'symbol', 'signalDecision', 'createdAt']) &&
+                         isValidAgentChatMessage(incoming());
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(agentId) && isValidId(messageId);
+      }
+    }
+
+    match /users/{userId}/reports/{reportId} {
+      allow get: if isOwner(userId) && isValidId(reportId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(reportId) &&
+                       incoming().keys().hasAll(['userId', 'symbol', 'marketCategory', 'timeframe', 'decision', 'confidence', 'entryPrice', 'stopLoss', 'takeProfit1', 'takeProfit2', 'riskReward', 'masterSummary', 'agentFindingsSummary', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'symbol', 'marketCategory', 'timeframe', 'decision', 'confidence', 'entryPrice', 'stopLoss', 'takeProfit1', 'takeProfit2', 'riskReward', 'masterSummary', 'agentFindingsSummary', 'screenshotFileName', 'createdAt']) &&
+                       isValidTradingReport(incoming());
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(reportId);
+    }
+
+    match /users/{userId}/alerts/{alertId} {
+      allow get: if isOwner(userId) && isValidId(alertId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(alertId) &&
+                       incoming().keys().hasAll(['userId', 'symbol', 'targetPrice', 'condition', 'active', 'triggered', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'symbol', 'targetPrice', 'condition', 'active', 'triggered', 'note', 'createdAt', 'updatedAt']) &&
+                       isValidPriceAlert(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(alertId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().symbol == existing().symbol &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidPriceAlert(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['targetPrice', 'condition', 'active', 'triggered', 'note', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(alertId);
+    }
+
+    match /users/{userId}/recordings/{recordingId} {
+      allow get: if isOwner(userId) && isValidId(recordingId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(recordingId) &&
+                       incoming().keys().hasAll(['userId', 'title', 'agentId', 'durationSec', 'fileName', 'authorized', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'agentId', 'durationSec', 'fileName', 'authorized', 'createdAt']) &&
+                       isValidAuthorizedRecording(incoming());
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(recordingId);
+    }
+  }
+}

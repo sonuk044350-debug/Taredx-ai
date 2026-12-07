@@ -1,0 +1,6 @@
+{
+  "name": "Tradex AI",
+  "description": "9 independent AI trading agents in a 3D conference room with Master AI synthesis, live markets, SMC/ICT analysis, and multilingual voice & chat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

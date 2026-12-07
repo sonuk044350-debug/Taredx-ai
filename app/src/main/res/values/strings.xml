@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Tradex AI</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="auth_subtitle">9 Autonomous AI Trading Agents • 3D Boardroom</string>
+    <string name="auth_welcome_title">Enter the AI Boardroom</string>
+    <string name="auth_welcome_desc">Sign in with Google to synchronize permanent memory for all 9 agents, saved trade reports, live alerts, and encrypted session logs.</string>
+    <string name="mode_single">Single Mode</string>
+    <string name="mode_all_nine">All 9 Mode</string>
+    <string name="btn_analyze">Analyze</string>
+    <string name="btn_interrupt">Interrupt</string>
+    <string name="btn_save_report">Save Report</string>
+    <string name="btn_share_snapshot">Snapshot</string>
+    <string name="tab_boardroom">Boardroom</string>
+    <string name="tab_markets">Markets</string>
+    <string name="tab_agents">Agent Call</string>
+    <string name="tab_vault">Vault</string>
+</resources>
